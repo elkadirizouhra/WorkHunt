@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobHunt</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d1f23; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #0b5cad; --accent-soft: #e8f1fb; --good: #127a3e; --good-soft: #e7f6ec;
+    --warn: #9a5b00; --warn-soft: #fff4e0; --bad: #b42318; --bad-soft: #fdecea;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         color: var(--ink); background: var(--bg); height: 100vh; display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--panel); padding: 7px 12px; color: var(--ink); }
+  button:hover { border-color: #c9ced6; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .55; cursor: default; }
+  a { color: var(--accent); }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--panel);
+           border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: -.2px; }
+  header .date { color: var(--muted); }
+  header .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px;
+          font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .pill.ok { background: var(--good-soft); color: var(--good); }
+  .pill.ko { background: var(--bad-soft); color: var(--bad); }
+
+  #runbox { display: none; margin: 0; padding: 10px 20px; background: #10151c; color: #cfe3ff;
+            font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 180px; overflow: auto; white-space: pre-wrap; }
+
+  nav { display: flex; gap: 4px; padding: 10px 20px 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+  nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px;
+               color: var(--muted); background: none; }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  nav .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 99px;
+               background: var(--line); color: var(--ink); font-size: 11px; text-align: center; }
+  nav button.active .count { background: var(--accent-soft); color: var(--accent); }
+
+  main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; }
+  #list { overflow: auto; border-right: 1px solid var(--line); padding: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 12px;
+          margin-bottom: 8px; cursor: pointer; display: grid; grid-template-columns: 46px 1fr; gap: 10px; }
+  .card:hover { border-color: #c9ced6; }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .score { width: 46px; height: 46px; border-radius: 10px; display: grid; place-items: center;
+           font-weight: 700; font-size: 16px; }
+  .s-hi { background: var(--good-soft); color: var(--good); }
+  .s-mid { background: var(--warn-soft); color: var(--warn); }
+  .s-lo { background: #eef0f3; color: var(--muted); }
+  .card .t { font-weight: 600; line-height: 1.3; }
+  .card .c { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #eef0f3; color: #4b5563; }
+  .st-pending { background: var(--accent-soft); color: var(--accent); }
+  .st-sent { background: var(--good-soft); color: var(--good); }
+  .st-rejected { background: var(--bad-soft); color: var(--bad); }
+  .empty { color: var(--muted); text-align: center; padding: 50px 20px; }
+  .fbar { position: sticky; top: -10px; z-index: 2; background: var(--bg, #f6f7f9); margin: -10px -10px 10px; padding: 10px 10px 8px;
+          display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+  .fsearch { width: 100%; font: inherit; font-size: 13.5px; padding: 8px 12px 8px 32px; border: 1px solid var(--line); border-radius: 10px; background: #fff
+             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") no-repeat 11px center; }
+  .fsearch:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .frow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ddw { position: relative; }
+  .dd { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; padding: 5px 10px; border-radius: 99px;
+        border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; max-width: 170px; }
+  .dd > :not(.ic):not(.car) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dd:hover { border-color: #c4c9d2; }
+  .dd.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .dd .ic { font-size: 12px; } .dd .car { font-size: 10px; opacity: .6; transition: transform .15s; } .dd.open .car { transform: rotate(180deg); }
+  .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; min-width: 230px; max-height: 330px; overflow: auto;
+         background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px rgba(17,24,39,.14); }
+  .opt { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .opt:hover { background: #f3f4f6; } .opt.on { background: var(--accent-soft); }
+  .opt input { margin: 0; accent-color: var(--accent); } .opt .ol { flex: 1; }
+  .opt .n { font-size: 11.5px; color: var(--muted); background: #f3f4f6; border-radius: 99px; padding: 1px 7px; }
+  .opt.on .n { background: #fff; }
+  .opt.sep { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; margin-bottom: 3px; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-size: 12.5px; cursor: pointer; padding: 5px 6px; }
+  .linkbtn:hover { text-decoration: underline; } .pop .linkbtn { display: block; width: 100%; text-align: left; margin-top: 2px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .clear { margin-left: auto; }
+  .fcount { font-size: 12px; color: var(--muted); min-height: 0; } .fcount:empty { display: none; }
+  .fchip { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .fchip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .m-remote { background: #e7f6ee; color: #11683d; } .m-hybrid { background: #eef0ff; color: #3b3fb0; }
+  .m-onsite { background: #fff1e3; color: #9a4b00; }
+  .c-cdi { background: #e7f6ee; color: #11683d; } .c-cdd { background: #fff6dc; color: #8a5a00; }
+  .c-freelance { background: #f3e8ff; color: #6b21a8; } .c-parttime, .c-stage, .c-interim { background: #eef0f3; color: #4b5563; } .m-unknown { background: #eef0f3; color: #6b7280; }
+  .vjobs { margin: 4px 0 2px; padding-left: 18px; font-size: 12.5px; } .vjobs li { margin: 1px 0; }
+  .vline { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; align-items: center; }
+  .cfilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
+
+  #detail { overflow: auto; padding: 22px 28px 40px; }
+  .dh { display: flex; gap: 18px; align-items: flex-start; }
+  .dh .score { width: 64px; height: 64px; font-size: 22px; flex: none; }
+  .dh h2 { margin: 0 0 3px; font-size: 21px; letter-spacing: -.3px; }
+  .dh .sub { color: var(--muted); }
+  .verdict { margin: 10px 0 0; font-style: italic; color: #374151; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; padding-bottom: 16px;
+             border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+  .box h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-ok { background: var(--good-soft); color: var(--good); }
+  .chip-ko { background: var(--bad-soft); color: var(--bad); }
+  ul.clean { margin: 0; padding-left: 18px; } ul.clean li { margin: 3px 0; }
+  .desc { white-space: pre-wrap; line-height: 1.55; }
+  iframe { width: 100%; height: 80vh; border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+           padding: 28px 34px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  textarea { width: 100%; min-height: 55vh; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 12px;
+             border: 1px solid var(--line); border-radius: var(--radius); resize: vertical; }
+  textarea.letter { font: 14px/1.6 -apple-system, sans-serif; min-height: 45vh; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .hint { color: var(--muted); font-size: 12px; }
+
+  main.full { grid-template-columns: 1fr; } main.full #list { display: none; }
+  .cgrid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }
+  .crow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .crow:last-child { border-bottom: none; }
+  .crow .nm { font-weight: 600; } .crow .grow { flex: 1; min-width: 0; }
+  .crow .why { color: var(--muted); font-size: 12.5px; }
+  .crow a { font-size: 12.5px; margin-right: 8px; }
+  .mini { padding: 4px 9px; font-size: 12.5px; }
+  .star { color: #c98a00; }
+  select, input[type=text] { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .badge-fav { background: #fff6dc; color: #8a5a00; } .badge-bl { background: var(--bad-soft); color: var(--bad); }
+  #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff;
+           padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 70vw; }
+  #toast.show { opacity: 1; }
+  #toast.err { background: var(--bad); }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent;
+          border-radius: 50%; animation: s .7s linear infinite; vertical-align: -2px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>JobHunt</h1>
+  <span class="date" id="today"></span>
+  <span class="spacer"></span>
+  <span id="gmail"></span>
+  <button id="runBtn" class="primary">Rechercher les offres du jour</button>
+</header>
+<pre id="runbox"></pre>
+<nav id="tabs"></nav>
+<main>
+  <section id="list"></section>
+  <section id="detail"><div class="empty">Sélectionne une offre à gauche.</div></section>
+</main>
+<div id="toast"></div>
+
+<script>
+// Tout le contenu venant des offres est inséré en texte (textContent), jamais en HTML.
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false)
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+};
+const $ = (id) => document.getElementById(id);
+const api = async (path, body) => {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  return data;
+};
+const toast = (msg, err = false) => {
+  const t = $("toast"); t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = ""), err ? 6000 : 3000);
+};
+const scoreCls = (s) => (s >= 65 ? "s-hi" : s >= 50 ? "s-mid" : "s-lo");
+const ago = (iso) => {
+  if (!iso) return null;
+  const d = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  return d <= 0 ? "aujourd'hui" : d === 1 ? "hier" : `il y a ${d} j`;
+};
+const STATUS = { pending: "CV prêt", scored: "Scorée", sent: "Postulée", rejected: "Rejetée" };
+const VIEWS = [["todo", "À traiter"], ["ready", "CV prêts"], ["today", "Aujourd'hui"],
+               ["sent", "Postulées"], ["rejected", "Rejetées"], ["all", "Toutes"], ["companies", "Entreprises"]];
+
+const MODES = [["remote", "🌍 Remote"], ["hybrid", "🔀 Hybride"], ["onsite", "🏢 Présentiel"], ["unknown", "❔ Non précisé"]];
+const CONTRACTS = [["cdi", "CDI / salarié"], ["cdd", "CDD"], ["freelance", "Freelance"], ["parttime", "Temps partiel"],
+                   ["stage", "Stage / alternance"], ["interim", "Intérim"], ["unknown", "❔ Non précisé"]];
+const MODE_LABEL = Object.fromEntries(MODES);
+const CONTRACT_LABEL = { ...Object.fromEntries(CONTRACTS), unknown: "Contrat non précisé" };
+const FILTERS = { modes: MODES, contracts: CONTRACTS };   // clé = paramètre de l'API et du localStorage
+let state = { view: "todo", sel: null, tab: "analyse", status: null, editingCv: false, jobs: [], open: null,
+              city: "",                                        // ville de l'onglet Entreprises (indépendante)
+              tf: JSON.parse(localStorage.getItem("jh-tabfilters") || "{}"),   // filtres propres à chaque onglet
+              cf: { q: "", cat: "", only: "", hideBl: true } };
+// Filtres de l'onglet courant. Liste vide = tout afficher.
+const F = () => (state.tf[state.view] ||= { q: "", city: "", modes: [], contracts: [] });
+const saveTF = () => localStorage.setItem("jh-tabfilters", JSON.stringify(state.tf));
+const nActive = (f = F()) => (f.city ? 1 : 0) + (f.modes.length ? 1 : 0) + (f.contracts.length ? 1 : 0) + (f.q.trim() ? 1 : 0);
+const CITY_SPECIAL = { __ma: "📍 Tout le Maroc", __intl: "🌍 International / à distance" };
+const cityLabel = (c) => CITY_SPECIAL[c] || c;
+const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Une offre passe-t-elle les filtres ? `skip` ignore un critère (pour compter les choix d'un menu).
+function passes(j, f, skip) {
+  if (skip !== "city" && f.city) {
+    if (f.city === "__ma" ? !j.in_ma : f.city === "__intl" ? j.in_ma : j.city !== f.city) return false;
+  }
+  if (skip !== "modes" && f.modes.length && !f.modes.includes(j.work_mode)) return false;
+  if (skip !== "contracts" && f.contracts.length && !f.contracts.includes(j.contract_type)) return false;
+  const q = norm(f.q.trim());
+  if (q && !norm(`${j.title} ${j.company} ${j.location}`).includes(q)) return false;
+  return true;
+}
+
+// Options d'un menu, avec le nombre d'offres que chacune donnerait (en gardant les autres filtres).
+function facet(key) {
+  const f = F(), pool = state.jobs.filter((j) => passes(j, f, key));
+  const count = (pred) => pool.filter(pred).length;
+  if (key === "city") {
+    const cities = [...new Set(state.jobs.map((j) => j.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+    return [["", "Toutes les villes", pool.length], ["__ma", CITY_SPECIAL.__ma, count((j) => j.in_ma)],
+            ...cities.map((c) => [c, c, count((j) => j.city === c)]), ["__intl", CITY_SPECIAL.__intl, count((j) => !j.in_ma)]];
+  }
+  const list = key === "modes" ? MODES : CONTRACTS, field = key === "modes" ? "work_mode" : "contract_type";
+  return list.map(([v, l]) => [v, l, count((j) => j[field] === v)]);
+}
+
+function setFilter(mut) { mut(F()); saveTF(); renderList(); }
+
+function dropdown(key, icon, title) {
+  const f = F(), multi = key !== "city";
+  const val = multi ? f[key] : f.city;
+  const lbl = key === "modes" ? MODE_LABEL : key === "contracts" ? CONTRACT_LABEL : null;
+  const bare = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");   // sans l'emoji de tête
+  const text = multi ? (val.length === 0 ? title : val.length === 1 ? bare(lbl[val[0]]) : `${title} · ${val.length}`)
+                     : (val ? bare(cityLabel(val)) : title);
+  const on = multi ? val.length > 0 : !!val;
+  const btn = h("button", { class: "dd" + (on ? " on" : "") + (state.open === key ? " open" : ""),
+                            onclick: (e) => { e.stopPropagation(); state.open = state.open === key ? null : key; renderList(); } },
+    h("span", { class: "ic" }, icon), text, h("span", { class: "car" }, "▾"));
+  const wrap = h("div", { class: "ddw" }, btn);
+  if (state.open === key) {
+    const items = facet(key).filter(([v, , n]) => n > 0 || v === "" || (multi ? val.includes(v) : val === v));
+    wrap.append(h("div", { class: "pop", onclick: (e) => e.stopPropagation() },
+      items.map(([v, l, n]) => {
+        const checked = multi ? val.includes(v) : val === v;
+        return h("label", { class: "opt" + (checked ? " on" : "") + (!multi && (v === "__ma" || v === "") ? " sep" : "") },
+          h("input", { type: multi ? "checkbox" : "radio", name: key, checked,
+            onchange: () => setFilter((f) => {
+              if (!multi) { f.city = v; state.open = null; }
+              else f[key] = checked ? f[key].filter((x) => x !== v) : [...f[key], v];
+            }) }),
+          h("span", { class: "ol" }, l), h("span", { class: "n" }, n));
+      }),
+      multi && val.length > 0 && h("button", { class: "linkbtn", onclick: () => setFilter((f) => { f[key] = []; }) }, "Tout afficher")));
+  }
+  return wrap;
+}
+
+function toolbar(shown) {
+  const f = F(), n = nActive();
+  const search = h("input", { type: "search", class: "fsearch", placeholder: "Rechercher un titre, une entreprise…", value: f.q,
+    oninput: (e) => { f.q = e.target.value; saveTF(); renderCards(); } });
+  return h("div", { class: "fbar" },
+    search,
+    h("div", { class: "frow" },
+      dropdown("city", "📍", "Ville"), dropdown("modes", "🏠", "Mode"), dropdown("contracts", "📄", "Contrat"),
+      n > 0 && h("button", { class: "linkbtn clear", onclick: () => { state.tf[state.view] = { q: "", city: "", modes: [], contracts: [] }; state.open = null; saveTF(); renderList(); } }, "Effacer")),
+    h("div", { id: "fcount", class: "fcount" }));
+}
+
+document.addEventListener("click", () => { if (state.open) { state.open = null; renderList(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.open) { state.open = null; renderList(); } });
+
+$("today").textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+async function loadStatus() {
+  const s = state.status = await api(`/api/status`);
+  $("gmail").replaceChildren(s.gmail_ok
+    ? h("span", { class: "pill ok", title: s.gmail }, "● Gmail prêt")
+    : h("span", { class: "pill ko", title: "Lance `./jobhunt.sh setup-google` dans le terminal" }, "● Gmail non configuré"));
+  $("tabs").replaceChildren(...VIEWS.map(([v, label]) =>
+    h("button", { class: v === state.view ? "active" : "", onclick: () => { state.view = v; state.sel = null; refresh(); } },
+      label, v !== "companies" && h("span", { class: "count" }, s.counts[v] ?? 0))));
+  showRun(s.run);
+}
+
+async function loadList() {
+  document.querySelector("main").classList.toggle("full", state.view === "companies");
+  if (state.view === "companies") return renderCompanies();
+  const view = state.view;
+  const jobs = await api(`/api/jobs?view=${view}`);
+  if (view !== state.view) return;
+  state.jobs = jobs; state.open = null;
+  renderList();
+}
+
+function renderList() {
+  $("list").replaceChildren(toolbar(), h("div", { id: "cards" }));
+  renderCards();
+}
+
+function renderCards() {
+  const f = F(), jobs = state.jobs.filter((j) => passes(j, f));
+  $("fcount").replaceChildren(nActive() ? h("span", {}, h("b", {}, jobs.length), ` offre(s) sur ${state.jobs.length}`) : "");
+  const box = $("cards");
+  if (!jobs.length) {
+    box.replaceChildren(h("div", { class: "empty" },
+      state.jobs.length ? "Aucune offre ne correspond à ces filtres." :
+      state.view === "todo" ? "Aucune offre à traiter. Lance une recherche." :
+      state.view === "ready" ? "Aucun CV adapté. Ouvre une offre qui te plaît et clique « Adapter mon CV »." : "Rien ici."));
+    return;
+  }
+  box.replaceChildren(...jobs.map((j) =>
+    h("div", { class: "card" + (j.id === state.sel ? " sel" : ""), onclick: () => select(j.id) },
+      h("div", { class: `score ${scoreCls(j.score ?? 0)}` }, j.score ?? "–"),
+      h("div", {},
+        h("div", { class: "t" }, j.pref === "favorite" && h("span", { class: "star", title: "Entreprise favorite" }, "★ "), j.title),
+        h("div", { class: "c" }, `${j.company} · ${j.source}`),
+        h("div", { class: "meta" },
+          h("span", { class: `tag st-${j.status}` }, STATUS[j.status] || j.status),
+          h("span", { class: `tag m-${j.work_mode}` }, MODE_LABEL[j.work_mode]),
+          j.contract_type !== "unknown" && h("span", { class: `tag c-${j.contract_type}` }, CONTRACT_LABEL[j.contract_type]),
+          j.location && h("span", { class: "tag" }, j.location.slice(0, 32)),
+          ago(j.posted) && h("span", { class: "tag" }, ago(j.posted)))))));
+}
+
+async function select(id) {
+  state.sel = id; state.editingCv = false;
+  document.querySelectorAll(".card").forEach((c) => c.classList.remove("sel"));
+  await loadList();
+  const j = await api(`/api/jobs/${id}`);
+  if (!j.has_cv && (state.tab === "cv" || state.tab === "lettre")) state.tab = "analyse";
+  renderDetail(j);
+}
+
+function busy(btn, label) { btn.disabled = true; btn.replaceChildren(h("span", { class: "spin" }), " ", label); }
+
+function renderDetail(j) {
+  const a = j.analysis || {};
+  const actions = [];
+  if (j.has_cv && j.status !== "sent") {
+    actions.push(h("button", { class: "primary", onclick: (e) => apply(j, e.currentTarget) }, "Postuler"));
+  }
+  if (!j.has_cv) {
+    actions.push(h("button", { class: "primary", onclick: (e) => tailor(j, e.currentTarget) }, "Adapter mon CV à cette offre"));
+    actions.push(h("span", { class: "hint", style: "align-self:center" }, "L'offre te plaît ? Claude prépare CV + lettre (~30 s)."));
+  }
+  actions.push(h("button", { onclick: () => window.open(j.url, "_blank", "noopener") }, "Voir l'offre ↗"));
+  if (j.has_cv) {
+    actions.push(h("button", { onclick: () => window.open(`/api/jobs/${j.id}/file/pdf`, "_blank") }, "CV PDF"));
+    actions.push(h("button", { onclick: () => (location.href = `/api/jobs/${j.id}/file/docx`) }, "CV Word"));
+  }
+  if (j.status === "rejected" || j.status === "sent")
+    actions.push(h("button", { onclick: () => setStatus(j, "pending") }, "Remettre à traiter"));
+  else
+    actions.push(h("button", { class: "danger", onclick: () => setStatus(j, "rejected") }, "Rejeter"));
+  if (j.status !== "sent")   // avec ou sans CV adapté (ex. « Candidature simplifiée » sur LinkedIn)
+    actions.push(h("button", { onclick: () => setStatus(j, "sent"), title: "Range l'offre dans « Postulées », sans envoyer d'email" },
+      "✓ Marquer comme postulée"));
+  const cname = j.pref_name || j.company;
+  if (j.pref === "favorite")
+    actions.push(h("button", { class: "mini", onclick: () => removePref(cname, () => select(j.id)) }, "★ Favori (retirer)"));
+  else if (j.company && j.company !== "—") {
+    actions.push(h("button", { onclick: () => addPref(cname, "favorite", () => select(j.id)) }, `☆ ${cname} en favori`));
+    actions.push(h("button", { class: "danger", onclick: () => {
+      if (confirm(`Mettre « ${cname} » en liste noire ?\nSes offres ne te seront plus jamais proposées.`))
+        addPref(cname, "blacklist", () => { state.sel = null; $("detail").replaceChildren(h("div", { class: "empty" }, `${cname} est en liste noire.`)); refresh(); });
+    } }, "⛔ Liste noire"));
+  }
+
+  const tabs = [["analyse", "Analyse"], ["offre", "Offre complète"]];
+  if (j.has_cv) tabs.push(["cv", "CV adapté"], ["latex", "LaTeX"], ["lettre", "Lettre"]);
+
+  $("detail").replaceChildren(
+    h("div", { class: "dh" },
+      h("div", { class: `score ${scoreCls(j.score ?? 0)}` }, j.score ?? "–"),
+      h("div", {},
+        h("h2", {}, j.title),
+        h("div", { class: "sub" }, [j.company, j.location, MODE_LABEL[j.work_mode], CONTRACT_LABEL[j.contract_type], j.source, ago(j.posted),
+          j.years_required != null && `${j.years_required} an(s) d'expérience demandé(s)`].filter(Boolean).join(" · ")),
+        a.verdict && h("p", { class: "verdict" }, a.verdict))),
+    h("div", { class: "actions" }, actions),
+    h("div", { class: "tabs" }, tabs.map(([k, l]) =>
+      h("button", { class: state.tab === k ? "active" : "", onclick: () => { state.tab = k; renderDetail(j); } }, l))),
+    tabBody(j, a));
+}
+
+function list(items) { return items?.length ? h("ul", { class: "clean" }, items.map((x) => h("li", {}, x))) : h("span", { class: "hint" }, "—"); }
+
+function pageBadge(fit) {
+  if (!fit || fit.fits == null) return null;
+  const lvl = ["mise en page normale", "espacements réduits", "marges réduites", "police 9,5 pt"][fit.level] || "";
+  return fit.fits ? h("span", { class: "tag chip-ok", title: `Vérifié en compilant le LaTeX (${lvl})` }, "✓ 1 page")
+                  : h("span", { class: "tag chip-ko" }, `⚠ ${fit.pages} pages : raccourcis le CV`);
+}
+
+function tabBody(j, a) {
+  if (state.tab === "offre") {
+    return h("div", { class: "box" },
+      j.tags?.length && h("div", { class: "chips", style: "margin-bottom:12px" }, j.tags.map((t) => h("span", { class: "tag" }, t))),
+      h("div", { class: "desc" }, j.description || "Description indisponible."),
+      h("p", {}, h("a", { href: j.url, target: "_blank", rel: "noopener" }, `Offre d'origine sur ${j.source} ↗`)));
+  }
+  if (state.tab === "cv") {
+    if (state.editingCv) {
+      const ta = h("textarea", {}, j.cv_md);
+      return h("div", {},
+        h("div", { class: "row" },
+          h("button", { class: "primary", onclick: async (e) => {
+            busy(e.currentTarget, "Génération du PDF…");
+            try { const r = await api(`/api/jobs/${j.id}/cv`, { text: ta.value });
+                  toast(r.fit?.fits === false ? `CV enregistré, mais il fait ${r.fit.pages} pages : raccourcis-le pour tenir sur une page.`
+                                              : "CV enregistré : LaTeX et PDF régénérés sur une page.", r.fit?.fits === false);
+                  state.editingCv = false; select(j.id); }
+            catch (err) { toast(err.message, true); } } }, "Enregistrer et régénérer le PDF"),
+          h("button", { onclick: () => { state.editingCv = false; renderDetail(j); } }, "Annuler"),
+          h("span", { class: "hint" }, "Markdown : # Nom, ## Section, - puce, **gras**")),
+        ta);
+    }
+    return h("div", {},
+      h("div", { class: "row" }, h("button", { onclick: () => { state.editingCv = true; renderDetail(j); } }, "Modifier le CV"),
+        pageBadge(j.fit), h("span", { class: "hint" }, j.folder)),
+      h("iframe", { sandbox: "", src: `/api/jobs/${j.id}/file/html?t=${Date.now()}` }));
+  }
+  if (state.tab === "latex") {
+    const ta = h("textarea", { readonly: true, spellcheck: "false" }, j.cv_tex);
+    return h("div", {},
+      h("div", { class: "row" },
+        h("button", { class: "primary", onclick: async () => { await navigator.clipboard.writeText(j.cv_tex); toast("LaTeX copié : colle-le dans Overleaf."); } }, "Copier le LaTeX"),
+        h("button", { onclick: () => (location.href = `/api/jobs/${j.id}/file/tex`) }, "Télécharger .tex"),
+        pageBadge(j.fit),
+        h("span", { class: "hint" }, "Compile avec pdfLaTeX ou XeLaTeX (Overleaf : Menu → Compiler). Régénéré à chaque modification du CV.")),
+      ta);
+  }
+  if (state.tab === "lettre") {
+    const ta = h("textarea", { class: "letter" }, j.letter);
+    return h("div", {},
+      h("div", { class: "row" },
+        h("button", { class: "primary", onclick: async () => {
+          try { await api(`/api/jobs/${j.id}/letter`, { text: ta.value }); j.letter = ta.value; toast("Lettre enregistrée."); }
+          catch (err) { toast(err.message, true); } } }, "Enregistrer"),
+        h("button", { onclick: async () => { await navigator.clipboard.writeText(ta.value); toast("Lettre copiée."); } }, "Copier"),
+        a.email_subject && h("span", { class: "hint" }, `Objet suggéré : ${a.email_subject}`)),
+      ta);
+  }
+  return h("div", {},
+    h("div", { class: "box" }, h("h3", {}, "Points forts pour cette offre"),
+      h("div", { class: "chips" }, (a.matched || []).map((x) => h("span", { class: "tag chip-ok" }, x)))),
+    h("div", { class: "box" }, h("h3", {}, "Ce qui manque"),
+      h("div", { class: "chips" }, (a.missing || []).map((x) => h("span", { class: "tag chip-ko" }, x)))),
+    j.has_cv && h("div", { class: "box" }, h("h3", {}, "Modifications faites au CV"), list(a.changes)),
+    j.has_cv && h("div", { class: "box" }, h("h3", {}, "Exigences non couvertes (non ajoutées au CV)"), list(a.gaps)),
+    !j.has_cv && h("div", { class: "box hint" },
+      `Score sous le seuil (${state.status?.min_score}) : le CV n'a pas été adapté automatiquement. `,
+      "Clique « Adapter mon CV à cette offre » si elle t'intéresse quand même."));
+}
+
+async function apply(j, btn) {
+  const to = state.status?.gmail;
+  if (!confirm(`Envoyer le dossier (CV PDF + Word + lettre) à ${to}\net ouvrir la page de candidature ?`)) return;
+  const win = window.open("about:blank", "_blank");   // ouvert pendant le clic, sinon bloqué
+  busy(btn, "Envoi…");
+  try {
+    await api(`/api/jobs/${j.id}/send`, {});
+    if (win) win.location = j.url;
+    toast("Dossier envoyé dans ta boîte Gmail. Bonne candidature !");
+    refresh();
+  } catch (err) {
+    if (win) win.close();
+    toast(err.message, true); renderDetail(j);
+  }
+}
+
+async function tailor(j, btn) {
+  busy(btn, "Claude adapte ton CV… (~30 s)");
+  try { await api(`/api/jobs/${j.id}/tailor`, {}); toast("CV et lettre prêts."); state.tab = "cv"; await loadStatus(); select(j.id); }
+  catch (err) { toast(err.message, true); renderDetail(j); }
+}
+
+async function setStatus(j, status) {
+  try { await api(`/api/jobs/${j.id}/status`, { status }); toast(`Offre : ${STATUS[status] || status}.`); refresh(); select(j.id); }
+  catch (err) { toast(err.message, true); }
+}
+
+// ---- entreprises : favoris, liste noire, employeurs IT par ville
+async function addPref(name, kind, then) {
+  toast(kind === "favorite" ? `Recherche du site carrière de ${name}…` : `${name} ajoutée à la liste noire.`);
+  try {
+    const r = await api("/api/companies", { name, kind });
+    if (kind === "favorite")
+      toast(r.detected ? `★ ${name} : site carrière trouvé (${r.detected.ats}, ${r.detected.count} offres dans le monde). Interrogé en premier à chaque recherche.`
+                       : `★ ${name} en favori. Pas d'API publique trouvée : ses offres seront prioritaires quand elles apparaissent dans les sources.`);
+    then && then();
+  } catch (e) { toast(e.message, true); }
+}
+async function removePref(name, then) {
+  try { await api("/api/companies/remove", { name }); toast(`${name} retirée.`); then && then(); }
+  catch (e) { toast(e.message, true); }
+}
+
+function prefButtons(name, pref, after) {
+  if (pref === "favorite") return h("span", { class: "tag badge-fav" }, "★ Favori");
+  if (pref === "blacklist") return h("span", { class: "tag badge-bl" }, "⛔ Liste noire");
+  return h("span", {},
+    h("button", { class: "mini", onclick: () => addPref(name, "favorite", after) }, "☆ Favori"), " ",
+    h("button", { class: "mini danger", onclick: () => addPref(name, "blacklist", after) }, "⛔"));
+}
+
+async function renderCompanies() {
+  const c = await api("/api/companies");
+  state.city = state.city || "Casablanca";
+  state.groups = c.groups;
+  const addBox = (kind) => {
+    const inp = h("input", { type: "text", placeholder: "Nom de l'entreprise" });
+    const go = () => inp.value.trim() && addPref(inp.value.trim(), kind, renderCompanies);
+    inp.addEventListener("keydown", (e) => e.key === "Enter" && go());
+    return h("div", { class: "row" }, inp, h("button", { class: kind === "favorite" ? "primary" : "danger", onclick: go }, "Ajouter"));
+  };
+  const prefList = (items, kind) => items.length ? items.map((p) => h("div", { class: "crow" },
+      h("div", { class: "grow" }, h("div", { class: "nm" }, kind === "favorite" ? "★ " : "⛔ ", p.name),
+        kind === "favorite" && h("div", { class: "why" }, p.ats ? `Site carrière : ${p.ats} (${p.slug}) — interrogé en premier`
+                                                               : "Pas d'API publique trouvée — offres prioritaires si elles apparaissent ailleurs")),
+      h("button", { class: "mini", onclick: () => removePref(p.name, renderCompanies) }, "Retirer")))
+    : [h("div", { class: "hint" }, "Aucune.")];
+
+  const citySel = h("select", { onchange: (e) => { state.city = e.target.value; loadCity(); } },
+    c.cities.map((v) => h("option", { value: v, selected: v === state.city }, v)));
+  $("detail").replaceChildren(
+    h("div", { class: "cgrid" },
+      h("div", {},
+        h("div", { class: "box" },
+          h("h3", {}, "Employeurs IT par ville — ta liste d'entreprises où postuler un jour"),
+          h("div", { class: "row" }, citySel,
+            h("button", { id: "researchBtn", class: "primary", onclick: (e) => researchCity(e.currentTarget) }, "Rechercher les employeurs IT (IA, 3-8 min)")),
+          h("div", { id: "cityBody" }, h("div", { class: "hint" }, "Chargement…")))),
+      h("div", {},
+        h("div", { class: "box" }, h("h3", {}, "★ Favoris — recherchés en premier"), addBox("favorite"), ...prefList(c.favorites, "favorite")),
+        h("div", { class: "box" }, h("h3", {}, "⛔ Liste noire — jamais proposées"), addBox("blacklist"), ...prefList(c.blacklist, "blacklist")))));
+  loadCity();
+}
+
+async function loadCity() {
+  const st = await api(`/api/cities/${encodeURIComponent(state.city)}/research`);
+  if (st.running) watchResearch(state.city);
+  const d = state.cityData = await api(`/api/cities/${encodeURIComponent(state.city)}`);
+  const all = state.city === "Toutes les villes";
+  const rb = $("researchBtn");
+  if (rb && !st.running) { rb.disabled = all; rb.title = all ? "Choisis une ville pour lancer une recherche" : ""; }
+  const body = $("cityBody"); if (!body) return;
+  const f = state.cf;
+  const inp = h("input", { type: "text", placeholder: "Filtrer : nom, activité…", value: f.q });
+  inp.addEventListener("input", () => { f.q = inp.value; renderResearch(); });
+  const sel = (key, opts) => h("select", { onchange: (e) => { f[key] = e.target.value; renderResearch(); } },
+    opts.map(([v, l]) => h("option", { value: v, selected: f[key] === v }, l)));
+  const bl = h("input", { type: "checkbox", checked: f.hideBl, onchange: (e) => { f.hideBl = e.target.checked; renderResearch(); } });
+  body.replaceChildren(
+    h("p", { class: "hint" }, all ? "Employeurs IT trouvés par recherche web, toutes villes confondues :"
+      : d.research.length ? `Employeurs IT trouvés par recherche web à ${d.city} (chaque entrée a une source), qu'ils recrutent en ce moment ou non :`
+                          : `Pas encore de recherche web pour ${d.city} : clique « Rechercher les employeurs IT ».`),
+    d.research.length > 0 && h("div", { class: "cfilters" }, inp,
+      sel("cat", [["", "Toutes les familles"], ...(state.groups || []).map((g) => [g, g])]),
+      sel("only", [["", "Tous"], ["fav", "★ Mes favoris"], ["jobs", "✓ Offres ouvertes accessibles pour toi (vérifié)"],
+                   ["unverified", "Pas encore vérifiées"], ["offers", "Avec offres déjà vues"],
+                   ["none", "Sans offre vue (à surveiller)"], ["careers", "Avec page carrière"]]),
+      h("label", { class: "hint" }, bl, " masquer la liste noire"),
+      h("span", { id: "cfCount", class: "hint" })),
+    d.research.length > 0 && h("div", { class: "row" },
+      h("button", { id: "verifyAllBtn", onclick: verifyShown }, "🔎 Vérifier sur leur site officiel"),
+      h("span", { id: "verifyState", class: "hint" })),
+    h("div", { id: "researchList" }),
+    h("p", { class: "hint", style: "margin-top:18px" }, all ? "Entreprises qui ont publié des offres au Maroc (trouvées par tes recherches) :"
+                                                       : `Entreprises qui ont publié des offres à ${d.city} (trouvées par tes recherches) :`),
+    ...(d.offers.length ? d.offers.map((o) => h("div", { class: "crow" },
+        h("div", { class: "grow" }, h("div", { class: "nm" }, o.company), h("div", { class: "why" }, `${o.n} offre(s) · ${o.source}`)),
+        prefButtons(o.company, o.pref, loadCity))) : [h("div", { class: "hint" }, "Aucune pour l'instant.")]));
+  renderResearch();
+  if (!state.verify) watchVerify();
+}
+
+function renderResearch() {
+  const d = state.cityData, f = state.cf, box = $("researchList");
+  if (!d || !box) return;
+  const all = state.city === "Toutes les villes";
+  const q = f.q.trim().toLowerCase();
+  const rows = d.research.filter((r) =>
+    (!q || `${r.name} ${r.why} ${r.category}`.toLowerCase().includes(q))
+    && (!f.cat || r.group === f.cat)
+    && (!f.hideBl || r.pref !== "blacklist")
+    && (f.only !== "fav" || r.pref === "favorite")
+    && (f.only !== "offers" || r.n_offers > 0)
+    && (f.only !== "none" || r.n_offers === 0)
+    && (f.only !== "careers" || /^https?:\/\//.test(r.careers_url || ""))
+    && (f.only !== "jobs" || r.open_jobs.some((j) => j.fits))
+    && (f.only !== "unverified" || !r.verified));
+  state.shown = rows;
+  const vb = $("verifyAllBtn"), todo = rows.filter((r) => !r.verified && r.pref !== "blacklist");
+  if (vb) vb.textContent = todo.length ? `🔎 Vérifier sur leur site officiel (${todo.length} non vérifiée(s) affichée(s))`
+                                       : "✓ Toutes les entreprises affichées sont vérifiées";
+  if (vb) vb.disabled = !todo.length;
+  if ($("cfCount")) $("cfCount").textContent = `${rows.length} / ${d.research.length} employeur(s)`;
+  const link = (href, label) => href && /^https?:\/\//.test(href) && h("a", { href, target: "_blank", rel: "noopener" }, label);
+  box.replaceChildren(...(rows.length ? rows.map((r) => h("div", { class: "crow" },
+      h("div", { class: "grow" },
+        h("div", { class: "nm" }, r.name, " ", h("span", { class: "tag" }, r.group),
+          all && h("span", { class: "tag" }, r.city),
+          r.n_offers > 0 && h("span", { class: "tag chip-ok" }, `${r.n_offers} offre(s) vue(s)`)),
+        h("div", { class: "why" }, [r.category, r.why].filter(Boolean).join(" — ")),
+        verifyBlock(r, link),
+        h("div", {}, link(r.official_site || r.website, r.official_site ? "Site officiel ↗" : "Site ↗"),
+          link(r.careers_url, "Carrières ↗"), link(r.presence_url, "Preuve de présence ↗"), link(r.source_url, "Source ↗"))),
+      h("div", { style: "display:flex;flex-direction:column;gap:5px;align-items:flex-end" },
+        prefButtons(r.name, r.pref, loadCity), verifyButton(r))))
+    : d.research.length ? [h("div", { class: "hint" }, "Aucun employeur ne correspond à ces filtres.")] : []));
+}
+
+// ---- vérification sur le site officiel
+const PRESENCE = { confirmed: ["chip-ok", "✓ présente dans la ville (site officiel)"],
+                   other_city: ["chip-ko", "⚠ pas dans cette ville selon le site officiel"],
+                   not_found: ["", "présence non confirmée sur le site officiel"] };
+const CAREERS = { open_it_jobs: null, no_it_jobs: ["", "aucune offre IT ouverte en ce moment"],
+                  unreadable: ["", "page carrière illisible automatiquement : à ouvrir toi-même"],
+                  no_careers_page: ["", "pas de page carrière trouvée"] };
+function verifyBlock(r, link) {
+  if (!r.verified) return null;
+  const [pc, pl] = PRESENCE[r.presence] || ["", r.presence];
+  const c = CAREERS[r.careers_status];
+  const jobs = r.open_jobs || [];
+  return h("div", {},
+    h("div", { class: "vline" },
+      h("span", { class: `tag ${pc}` }, pl),
+      jobs.length ? h("span", { class: "tag chip-ok" }, `${jobs.length} offre(s) IT ouverte(s), dont ${jobs.filter((j) => j.fits).length} accessible(s) pour toi`)
+                  : c && h("span", { class: `tag ${c[0]}` }, c[1]),
+      h("span", { class: "hint" }, `vérifiée le ${new Date(r.verified).toLocaleDateString("fr-FR")}`)),
+    r.verify_note && h("div", { class: "why" }, r.verify_note),
+    jobs.length > 0 && h("ul", { class: "vjobs" }, jobs.slice(0, 8).map((j) => h("li", { style: j.fits ? "" : "opacity:.55",
+        title: j.fits ? "" : "Titre senior / lead / expert : probablement plus de 3 ans demandés" },
+      link(j.url, j.title) || j.title, j.location ? ` — ${j.location}` : "",
+      j.origin === "api" ? h("span", { class: "hint" }, " (API officielle)") : null)),
+      jobs.length > 8 && h("li", { class: "hint" }, `+ ${jobs.length - 8} autres`)));
+}
+function verifyButton(r) {
+  const v = state.verify || {};
+  if ((v.running || []).includes(r.name)) return h("span", { class: "hint" }, h("span", { class: "spin" }), " vérification…");
+  if (v.queuedNames && v.queuedNames.has(r.name)) return h("span", { class: "hint" }, "en file d'attente");
+  return h("button", { class: "mini", title: "Claude visite le site officiel (1 à 4 min)",
+    onclick: () => startVerify([r]) }, r.verified ? "Revérifier" : "🔎 Vérifier");
+}
+async function startVerify(rows) {
+  const items = rows.map((r) => ({ city: r.city, name: r.name }));
+  try { state.verify = await api("/api/companies/verify", { items }); } catch (e) { return toast(e.message, true); }
+  state.verify.queuedNames = new Set([...(state.verify.queuedNames || []), ...items.map((i) => i.name)]);
+  toast(`${items.length} vérification(s) lancée(s) : 1 à 4 min chacune, 3 en parallèle.`);
+  renderResearch(); watchVerify();
+}
+function verifyShown() {
+  const todo = (state.shown || []).filter((r) => !r.verified && r.pref !== "blacklist");
+  if (todo.length > 6 && !confirm(`Vérifier ${todo.length} entreprises sur leur site officiel ?\n` +
+      `Environ ${Math.ceil(todo.length / 3) * 2} min au total, et ça consomme ton quota Claude.`)) return;
+  startVerify(todo);
+}
+let verifyTimer = null, lastDone = -1;
+async function watchVerify() {
+  clearTimeout(verifyTimer);
+  const v = await api("/api/companies/verify");
+  v.queuedNames = v.active ? (state.verify?.queuedNames || new Set()) : new Set();
+  state.verify = v;
+  const el = $("verifyState");
+  if (el) el.textContent = v.active ? `Vérification : ${v.done}/${v.total} faites — en cours : ${v.running.join(", ") || "…"}` 
+                                    : v.total ? `Vérification terminée : ${v.done}/${v.total}.` : "";
+  if (v.errors.length && el) el.textContent += ` Erreurs : ${v.errors.join(" · ")}`;
+  if (v.done !== lastDone) { lastDone = v.done; if (state.view === "companies") return loadCity().then(() => v.active && (verifyTimer = setTimeout(watchVerify, 5000))); }
+  else renderResearch();
+  if (v.active) verifyTimer = setTimeout(watchVerify, 5000);
+}
+
+async function researchCity(btn) {
+  const city = state.city, url = `/api/cities/${encodeURIComponent(city)}/research`;
+  try { await api(url, {}); } catch (e) { return toast(e.message, true); }
+  toast(`Recherche des employeurs IT à ${city} lancée : 3 à 8 min. Tu peux continuer à utiliser l'appli.`);
+  watchResearch(city);
+}
+const watching = new Set();
+async function watchResearch(city, again = false) {
+  if (watching.has(city) && !again) return;   // un seul suivi par ville
+  watching.add(city);
+  const url = `/api/cities/${encodeURIComponent(city)}/research`;
+  const btn = () => $("researchBtn");
+  const r = await api(url);
+  if (r.running) {
+    if (btn() && state.city === city) busy(btn(), `Recherche à ${city} en cours… (3 à 8 min)`);
+    return setTimeout(() => watchResearch(city, true), 4000);
+  }
+  watching.delete(city);
+  if (btn()) { btn().disabled = false; btn().textContent = "Rechercher d'autres employeurs (IA, 3-8 min)"; }
+  if (r.error) toast(r.error, true);
+  else toast(`${r.added} nouvel(les) employeur(s) IT trouvé(s) à ${city}.`);
+  if (state.view === "companies" && state.city === city) loadCity();
+}
+
+// ---- recherche en arrière-plan
+function showRun(run) {
+  const box = $("runbox"), btn = $("runBtn");
+  if (run.running) {
+    box.style.display = "block"; box.textContent = run.log; box.scrollTop = box.scrollHeight;
+    busy(btn, "Recherche en cours…");
+  } else {
+    btn.disabled = false; btn.textContent = "Rechercher les offres du jour";
+  }
+}
+async function pollRun() {
+  const run = await api("/api/run");
+  showRun(run);
+  if (run.running) return setTimeout(pollRun, 1500);
+  $("runbox").textContent = run.log;
+  toast(run.exit === 0 ? "Recherche terminée." : "La recherche a échoué : voir le journal.", run.exit !== 0);
+  state.view = "todo"; refresh();
+  setTimeout(() => ($("runbox").style.display = "none"), 8000);
+}
+$("runBtn").addEventListener("click", async () => { showRun(await api("/api/run", {})); pollRun(); });
+
+async function refresh() { await loadStatus(); await loadList(); if (state.status.run.running) pollRun(); }
+// lien direct : #job=123&tab=cv
+const p = new URLSearchParams(location.hash.slice(1));
+if (p.get("tab")) state.tab = p.get("tab");
+if (p.get("view")) state.view = p.get("view");
+if (p.get("city")) state.city = p.get("city");
+refresh().then(() => p.get("job") && select(Number(p.get("job"))));
+</script>
+</body>
+</html>

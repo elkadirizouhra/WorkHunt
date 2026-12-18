@@ -1,0 +1,81 @@
+# Configuration de job-hunter. Modifie librement.
+
+[search]
+# DreamJob.ma : flux RSS du secteur informatique (offres au Maroc)
+dreamjob_feeds = ["secteur/informatique-it"]
+# Himalayas : recherche filtrée "ouvert au Maroc ou monde entier" (la meilleure source)
+himalayas_queries = ["java", "spring boot", "full stack", "backend", "software engineer", "react", "cloud", "python"]
+himalayas_pages = 2
+# Jobicy : secteurs interrogés
+jobicy_industries = ["dev"]
+# Catégories Remotive interrogées (https://remotive.com/api/remote-jobs?category=...)
+remotive_categories = ["software-dev", "devops"]
+# Pages Arbeitnow à lire (100 offres/page, beaucoup d'Europe)
+arbeitnow_pages = 2
+
+# Mots-clés : une offre doit en contenir au moins un (dans le titre ou les tags)
+keywords = [
+  "software engineer", "developer", "développeur", "backend", "full stack", "fullstack",
+  "java", "jakarta", "spring", "python", "fastapi", "node", "react", "typescript", "flutter",
+  "cloud", "aws", "azure", "gcp", "devops", "kubernetes", "docker", "terraform", "sre",
+  "site reliability", "platform engineer", "infrastructure", "software", "programmer",
+  "informatique", "logiciel", "ingénieur développement", "java ee", "web", "qa automation", "support applicatif",
+]
+# Mots qui excluent une offre s'ils apparaissent dans le TITRE
+exclude_title = ["senior", "seniors", "sénior", "séniors", "sr", "confirmé", "confirmés", "expérimenté", "expérimentés",
+                 "stagiaire", "stagiaires", "pfe", "concours", "formateur", "formateurs", "principal", "staff", "director", "head of", "vp ", "lead", "manager", "intern", "internship", "stage", "sales",
+                 "experienced", "commercial", "commerciale", "commerciaux"]
+# Localisation acceptée si l'un de ces termes apparaît (prioritaire sur la liste bloquée :
+# "EMEA, USA" est accepté). Une localisation vide ou juste "Remote" est acceptée aussi.
+locations_ok = ["worldwide", "anywhere", "global", "emea", "europe", "africa", "morocco", "maroc", "france", "mena",
+                "casablanca", "rabat", "tanger", "marrakech", "fès", "fes", "agadir", "kénitra", "mohammedia",
+                "bouskoura", "nouaceur", "salé", "témara", "meknès", "oujda", "tétouan", "el jadida"]
+# Localisation rejetée si l'un de ces termes apparaît (et aucun terme accepté)
+locations_blocked = ["us only", "usa", "u.s", "united states", "us", "canada", "uk only", "latam",
+                     "latin america", "americas", "asia", "oceania", "apac", "australia", "india", "brazil"]
+# Expérience maximale exigée acceptée (années). "3 à 5 ans" = 3 -> gardée ; "5+ years" -> écartée
+max_years_experience = 3
+# Ignorer les offres plus vieilles que N jours
+max_age_days = 7   # la 1re fois ; ensuite les offres déjà vues sont ignorées
+max_age_days_companies = 0   # sites carrière : 0 = pas de limite (leur API ne liste que les offres encore ouvertes,
+                              # et les ESN gardent en ligne des annonces permanentes de plusieurs mois)
+# Modes de travail acceptés par la recherche du matin (détectés en lisant l'offre, confirmés par l'IA).
+# "unknown" = l'offre ne dit rien (fréquent au Maroc). Retire un mode pour ne plus jamais voir ces offres ;
+# pour simplement masquer/afficher, utilise plutôt les filtres de l'appli (sans effet définitif).
+work_modes = ["remote", "hybrid", "onsite", "unknown"]
+# Alertes emploi reçues par email (LinkedIn, Indeed, Rekrute, Emploi.ma) : jours relus à chaque recherche
+alert_days = 3
+# Types de contrat acceptés par la recherche du matin (même principe) :
+# cdi (= salarié permanent / "full-time"), cdd, freelance (contractor), parttime, stage, interim, unknown.
+# Les stages sont déjà exclus par le titre (exclude_title).
+contract_types = ["cdi", "cdd", "freelance", "parttime", "stage", "interim", "unknown"]
+
+# Sites carrière d'entreprises qui recrutent au Maroc (API publiques de leur logiciel de recrutement).
+# ats = smartrecruiters | greenhouse | lever | recruitee ; slug = identifiant de l'entreprise chez l'ATS.
+# Seules les offres situées au Maroc sont gardées. Ajoute des entreprises ici quand tu en trouves.
+[[companies]]
+name = "ALTEN Maroc"
+ats = "smartrecruiters"
+slug = "alten"
+
+[[companies]]
+name = "Devoteam"
+ats = "smartrecruiters"
+slug = "devoteam"
+
+[ai]
+model_score = "haiku"     # scoring en lot, rapide
+model_tailor = "sonnet"   # adaptation du CV + lettre
+# false : la recherche note les offres mais n'adapte AUCUN CV ; tu cliques « Adapter mon CV » sur celles qui te plaisent.
+# true  : adapte automatiquement les meilleures (règles ci-dessous).
+auto_tailor = false
+min_score = 50            # score minimum (0-100) pour adapter le CV (tu valides ensuite)
+max_tailor_per_run = 5    # combien de CV adaptés maximum par matin (hors favoris)
+min_score_favorites = 35  # seuil plus bas pour les entreprises favorites (gérées dans l'appli)
+max_tailor_favorites = 5  # CV adaptés en plus, réservés aux favoris
+score_batch_size = 10
+
+[mail]
+gmail_address = "ton.adresse@gmail.com"   # compte qui envoie
+send_to = ""                               # vide = toi-même (gmail_address)
+keychain_service = "jobhunt-gmail"         # où le mot de passe d'application est stocké

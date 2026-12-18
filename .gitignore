@@ -1,0 +1,27 @@
+# ---- Données personnelles : ne JAMAIS publier ----
+# ton adresse Gmail et tes réglages (modèle publié : config.example.toml)
+config.toml
+# ton CV maître et tes CV sources
+cv_master.md
+cv/
+# base SQLite : offres, analyses, favoris, liste noire
+data/
+# CV adaptés, lettres, PDF générés
+output/
+*.tex
+*.pdf
+*.docx
+
+# ---- Secrets (par précaution) ----
+.env
+*.env
+*.pem
+*.key
+*credential*
+*secret*
+
+# ---- Python / système ----
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
